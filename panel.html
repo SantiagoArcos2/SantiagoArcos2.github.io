@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TORELLI - Panel (Listado)</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+    :root{
+      --bg:#0f1724; --bg-soft:#0b1320; --card:#101928; --border:#1f2a44;
+      --text:#e6ebf5; --muted:#9aa3b2; --primary:#5eead4; --accent:#7aa2ff; --danger:#ff6b6b; --warn:#ffd166;
+      --hover:#162338; --radius:14px; --shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0; display:flex; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial}
+
+    /* Sidebar */
+    .sidebar{position:sticky; top:0; height:100vh; width:260px; background:linear-gradient(180deg,#0b1320 0%,#0d1728 100%); border-right:1px solid var(--border); padding:22px 16px; display:flex; flex-direction:column; gap:16px; box-shadow:var(--shadow)}
+    .brand{display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04)}
+    .brand i{font-size:20px; color:var(--primary)}
+    .brand h1{font-size:16px; margin:0}
+    .brand small{display:block; color:var(--muted)}
+    nav{display:flex; flex-direction:column; gap:6px; margin-top:6px}
+    .link{display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; color:var(--text); text-decoration:none; transition:.14s; border:1px solid transparent}
+    .link i{width:20px; text-align:center; color:var(--muted)}
+    .link:hover{background:var(--hover); transform:translateY(-1px); border-color:var(--border)}
+    .link.active{background:rgba(94,234,212,.1); color:var(--primary); border-color:rgba(94,234,212,.35)}
+    .link.active i{color:var(--primary)}
+    .spacer{flex:1}
+    .logout{display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:rgba(255,107,107,.1); color:#ffd3d3; border:1px solid rgba(255,107,107,.35); cursor:pointer; transition:.14s}
+    .logout:hover{filter:brightness(1.05); transform:translateY(-1px)}
+    .logout i{color:var(--danger)}
+    @media (max-width:900px){ .sidebar{width:88px; padding:18px 10px} .brand h1,.brand small,.link span,.logout span{display:none} .link{justify-content:center} }
+
+    /* Content */
+    .content{flex:1; min-width:0; height:100vh; overflow:auto; padding:28px; background:
+      radial-gradient(1200px 600px at -10% -10%, rgba(94,234,212,.08), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(59,130,246,.08), transparent 60%),
+      var(--bg)}
+    .container{max-width:1180px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+    .page-title{font-size:22px; display:flex; align-items:center; gap:10px; margin:0}
+    .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    .filter{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:8px 10px; color:var(--text)}
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{padding:6px 10px; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--muted); cursor:pointer; font-size:13px}
+    .chip.active{color:var(--primary); border-color:rgba(94,234,212,.45); background:rgba(94,234,212,.08)}
+
+    /* Grid */
+    .grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px}
+    @media (max-width:1100px){ .grid{grid-template-columns:repeat(2,1fr)} }
+    @media (max-width:700px){ .grid{grid-template-columns:1fr} }
+
+    /* Card */
+    .card{ position:relative; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; }
+    .equip-img{width:100%; height:160px; border-radius:10px; object-fit:cover; background:#0c1422; border:1px solid var(--border)}
+    .meta{display:flex; flex-direction:column; gap:6px}
+    .meta h4{margin:0; font-size:16px; display:flex; align-items:center; gap:8px}
+    .muted{color:var(--muted); font-size:13px}
+    .badges{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px}
+    .badge{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); background:#0c1422}
+    .badge.ok{border-color:rgba(94,234,212,.45); color:var(--primary); background:rgba(94,234,212,.08)}
+    .badge.warn{border-color:rgba(255,209,102,.55); color:#ffe8a6; background:rgba(255,209,102,.12)}
+    .actions{margin-top:auto; display:flex; gap:8px; justify-content:flex-start; flex-wrap:wrap}
+    .btn{padding:10px 12px; border-radius:10px; background:#0c182a; border:1px solid var(--border); color:#fff; cursor:pointer}
+    .btn:hover{background:var(--hover)}
+    .btn.danger{border-color:rgba(255,107,107,.45); background:rgba(255,107,107,.08); color:#ffb6b6}
+    .ribbon{position:absolute; top:10px; right:-4px; background:linear-gradient(90deg,#f59e0b,#ef4444); color:#fff; font-size:12px; padding:3px 10px; border-radius:999px 0 0 999px; box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
+    /* Detalle ordenado */
+    .kvlist{margin-top:4px; display:grid; gap:6px}
+    .kv{display:grid; grid-template-columns:160px 1fr; gap:8px; align-items:center}
+    .kv .k{color:#9aa3b2; font-size:12px}
+    .kv .v{font-size:12px; padding:4px 8px; border:1px solid var(--border); border-radius:999px; background:#0c1422; width:max-content}
+    .kv .v.warn{border-color:rgba(255,209,102,.55); background:rgba(255,209,102,.12); color:#ffe8a6}
+    /* Notas largas con salto de línea */
+    .kv .v.wrap{
+      display:block; width:100%; max-width:100%;
+      white-space:normal; overflow-wrap:anywhere; word-break:break-word;
+      line-height:1.35; border-radius:10px;
+    }
+
+    /* Empty state */
+    .empty{ grid-column:1 / -1; display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px; border:1px dashed var(--border); border-radius:12px; background:rgba(255,255,255,.02) }
+    .empty i{font-size:28px; color:#7aa2ff}
+
+    /* Overlay + Drawer con scroll */
+    .overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start; justify-content:center; padding:32px 18px; z-index:20}
+    .drawer{ width:min(1020px, 96vw); max-height:92vh; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+    .drawer-header{flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid var(--border)}
+    .drawer-title{display:flex; align-items:center; gap:10px}
+    .tabs{flex:0 0 auto; display:flex; gap:6px; padding:10px 12px; border-bottom:1px solid var(--border); background:#0d1726}
+    .tab{padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:#0c1422; color:#9aa3b2; cursor:pointer; font-size:13px}
+    .tab.active{color:var(--primary); border-color:rgba(94,234,212,.45); background:rgba(94,234,212,.08)}
+    .drawer-body{flex:1 1 auto; padding:16px; display:grid; gap:14px; overflow-y:auto; scrollbar-width:thin}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .field{display:flex; flex-direction:column; gap:6px}
+    .field label{font-size:13px; color:#c7cfdf}
+    .input, .select, .textarea{background:#0c1422; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px}
+    .textarea{min-height:80px; resize:vertical}
+    .divider{height:1px; background:var(--border); margin:8px 0}
+    .cols-3{display:grid; grid-template-columns:repeat(3, 1fr); gap:12px}
+    .checkgrid{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px}
+    .check{display:flex; align-items:center; gap:8px; background:#0c1422; border:1px solid var(--border); padding:8px 10px; border-radius:10px}
+    .check input{accent-color:#22d3ee; width:16px; height:16px}
+    .help{color:#9aa3b2; font-size:12px}
+    iframe.map{width:100%; height:220px; border:1px solid var(--border); border-radius:12px}
+    .drawer-footer{flex:0 0 auto; display:flex; gap:8px; justify-content:flex-end; padding:12px 16px; border-top:1px solid var(--border); background:#0d1726}
+    .btn.primary{border-color:rgba(94,234,212,.45); background:rgba(94,234,212,.08); color:var(--primary)}
+    .btn.danger{border-color:rgba(255,107,107,.45); background:rgba(255,107,107,.08); color:#ffb6b6}
+
+    .toast{position:fixed; bottom:22px; right:22px; background:#0c1422; color:#cfe8e4; border:1px solid rgba(94,234,212,.35); padding:10px 14px; border-radius:10px; box-shadow:var(--shadow); display:none; z-index:40}
+
+    /* ==== PIN Modal ==== */
+    .pin-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:50; }
+    .pin-modal{ width:min(380px, 92vw); background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
+    .pin-header{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--border)}
+    .pin-header i{color:var(--danger)}
+    .pin-title{font-weight:700}
+    .pin-body{padding:14px 16px; display:grid; gap:10px}
+    .pin-actions{display:flex; gap:10px; justify-content:flex-end; padding:12px 16px; border-top:1px solid var(--border); background:#0d1726}
+    .pin-input{ background:#0c1422; border:1px solid var(--border); border-radius:10px; color:#fff; padding:10px; font-size:18px; letter-spacing:2px; text-align:center; }
+    .pin-input:focus{outline:2px solid rgba(94,234,212,.35)}
+    .pin-error{color:#ffb6b6; font-size:13px; min-height:1.2em}
+    .btn.ghost{background:transparent}
+  </style>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="fa-solid fa-truck-ramp-box"></i>
+      <div>
+        <h1>TORELLI • Admin</h1>
+        <small>Gestión de equipos</small>
+      </div>
+    </div>
+
+    <nav>
+      <a class="link active" href="panel.html"><i class="fa-solid fa-list-check"></i><span>Listado</span></a>
+      <a class="link" href="agregar.html"><i class="fa-solid fa-square-plus"></i><span>Agregar equipo</span></a>
+      <a class="link" href="logs.html"><i class="fa-solid fa-clock-rotate-left"></i><span>Logs</span></a>
+      <a class="link" href="configuracion.html"><i class="fa-solid fa-gear"></i><span>Configuración</span></a>
+    </nav>
+
+    <div class="spacer"></div>
+    <button class="logout" id="btnLogout" type="button"><i class="fa-solid fa-right-from-bracket"></i><span>Cerrar sesión</span></button>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+    <div class="container">
+      <h2 class="page-title"><i class="fa-solid fa-clipboard-list"></i> Listado de equipos</h2>
+
+      <div class="toolbar">
+        <select id="estadoFilter" class="filter">
+          <option value="todos">Todos los estados</option>
+          <option value="disponible">Disponible</option>
+          <option value="rentado">Rentado</option>
+          <option value="revision">En revisión</option>
+        </select>
+        <input id="q" class="filter" placeholder="Buscar por marca/modelo/tipo…"/>
+        <div class="chips">
+          <button class="chip" data-chip="hoy" type="button">Rentados hoy</button>
+          <button class="chip" data-chip="semana" type="button">Regresan esta semana</button>
+          <button class="chip" data-chip="pendiente" type="button">Con pendientes activos</button>
+          <button class="chip" data-chip="disponibles" type="button">Disponibles</button>
+        </div>
+      </div>
+
+      <div id="grid" class="grid"></div>
+    </div>
+  </main>
+
+  <!-- DRAWER -->
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <i class="fa-solid fa-truck"></i>
+          <div>
+            <div id="dwTitle" style="font-weight:600">Equipo</div>
+            <div id="dwSub" class="help">Control de salida y renta</div>
+          </div>
+        </div>
+        <button id="btnClose" class="btn" type="button">Cerrar</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="renta" type="button">Datos de renta</button>
+        <button class="tab" data-tab="salida" type="button">Checklist salida</button>
+        <button class="tab" data-tab="regreso" type="button">Checklist regreso</button>
+        <button class="tab" data-tab="archivos" type="button">Archivos</button>
+        <button class="tab" data-tab="historial" type="button">Historial</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- RENTA -->
+        <div class="tabpane" id="tab-renta">
+          <div class="row">
+            <div class="field">
+              <label>Estado actual</label>
+              <select id="fEstado" class="select">
+                <option value="disponible">Disponible</option>
+                <option value="rentado">Rentado</option>
+                <option value="revision">En revisión</option>
+              </select>
+              <div id="leadHelp" class="help">“Rentado” se aplicará si hay Cliente actual.</div>
+            </div>
+            <div class="field">
+              <label>Cliente actual</label>
+              <input id="fCliente" class="input" placeholder="Nombre o empresa"/>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Ubicación de uso (dirección)</label>
+            <input id="fUbicacion" class="input" placeholder="Calle, número, ciudad"/>
+            <div class="help">Se actualizará el mapa con esta dirección.</div>
+          </div>
+
+          <iframe id="fMapa" class="map" src=""></iframe>
+
+          <div class="row">
+            <div class="field">
+              <label>Fecha de salida</label>
+              <input id="fFSalida" type="date" class="input"/>
+            </div>
+            <div class="field">
+              <label>Fecha programada de regreso</label>
+              <input id="fFRegreso" type="date" class="input"/>
+              <div id="alertHelp" class="help">Se mostrará alerta 3 días antes.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Responsable en sitio (nombre)</label>
+              <input id="fRespNom" class="input" placeholder="Nombre"/>
+            </div>
+            <div class="field">
+              <label>Teléfono del responsable</label>
+              <input id="fRespTel" class="input" placeholder="+52…"/>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Notas especiales del cliente</label>
+            <textarea id="fNotas" class="textarea" placeholder="Observaciones, restricciones…"></textarea>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <div class="field">
+              <label>¿Tiene pendiente activo? (⚠)</label>
+              <select id="fPendiente" class="select">
+                <option value="no">No</option>
+                <option value="si">Sí</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Fallas o pendientes por atender</label>
+              <input id="fPendTexto" class="input" placeholder="Ej: fuga en pistón, revisión gas…"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHECKLIST SALIDA -->
+        <div class="tabpane" id="tab-salida" style="display:none">
+          <div class="checkgrid">
+            <label class="check"><input type="checkbox" id="csAlarma"/> <span>Alarma de reversa</span></label>
+            <label class="check"><input type="checkbox" id="csFugas"/> <span>Fugas de aceite</span></label>
+            <label class="check"><input type="checkbox" id="csCilindro"/> <span>Cilindro lleno</span></label>
+            <label class="check"><input type="checkbox" id="csPalancas"/> <span>Palancas funcionales</span></label>
+            <label class="check"><input type="checkbox" id="csRuidos"/> <span>Ruidos anormales</span></label>
+            <label class="check"><input type="checkbox" id="csLlantas"/> <span>Llantas en buen estado</span></label>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Comentarios adicionales (salida)</label>
+            <textarea id="csComentarios" class="textarea"></textarea>
+          </div>
+        </div>
+
+        <!-- CHECKLIST REGRESO -->
+        <div class="tabpane" id="tab-regreso" style="display:none">
+          <div class="checkgrid">
+            <label class="check"><input type="checkbox" id="crAlarma"/> <span>Alarma de reversa</span></label>
+            <label class="check"><input type="checkbox" id="crFugas"/> <span>Fugas de aceite</span></label>
+            <label class="check"><input type="checkbox" id="crCilindro"/> <span>Cilindro lleno</span></label>
+            <label class="check"><input type="checkbox" id="crPalancas"/> <span>Palancas funcionales</span></label>
+            <label class="check"><input type="checkbox" id="crRuidos"/> <span>Ruidos anormales</span></label>
+            <label class="check"><input type="checkbox" id="crLlantas"/> <span>Llantas en buen estado</span></label>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label>Comentarios adicionales (regreso)</label>
+            <textarea id="crComentarios" class="textarea"></textarea>
+          </div>
+          <div class="help">El checklist de regreso se usa después de “Marcar como devuelto”.</div>
+        </div>
+
+        <!-- ARCHIVOS -->
+        <div class="tabpane" id="tab-archivos" style="display:none">
+          <div class="row">
+            <div class="field">
+              <label>Video del equipo al salir (MP4/MOV, máx ~12MB)</label>
+              <input id="fVideo" type="file" accept="video/*" class="input"/>
+              <div id="videoInfo" class="help"></div>
+            </div>
+            <div class="field">
+              <label>Contrato firmado (PDF o imagen)</label>
+              <input id="fContrato" type="file" accept="application/pdf,image/*" class="input"/>
+              <div id="contratoInfo" class="help"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORIAL -->
+        <div class="tabpane" id="tab-historial" style="display:none">
+          <div id="histList" class="cols-3"></div>
+          <div class="help">Se guarda un resumen de ubicaciones con fechas de salida y regreso.</div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button id="btnDevuelto" class="btn danger" type="button">Marcar como devuelto</button>
+        <div style="flex:1"></div>
+        <button id="btnGuardar" class="btn primary" type="button">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Cambios guardados</div>
+
+  <!-- PIN MODAL -->
+  <div id="pinOverlay" class="pin-overlay" aria-modal="true" role="dialog">
+    <div class="pin-modal" role="document">
+      <div class="pin-header">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div class="pin-title">Confirmar eliminación</div>
+      </div>
+      <div class="pin-body">
+        <div class="muted">Ingresa el PIN para eliminar el equipo. Esta acción no se puede deshacer.</div>
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="one-time-code"/>
+        <div id="pinError" class="pin-error"></div>
+      </div>
+      <div class="pin-actions">
+        <button id="pinCancel" class="btn ghost" type="button">Cancelar</button>
+        <button id="pinSubmit" class="btn danger" type="button">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- jsPDF para descargar contrato -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    const LS_KEY = 'equipos';
+    const SESSION_KEY = 'torelli_auth';
+    const SETTINGS_KEY = 'torelli_settings';
+
+    const getEquipos = () => JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const setEquipos = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
+    const getSettings = () => JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    const toast = (msg='Hecho')=>{
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display='block';
+      setTimeout(()=> t.style.display='none', 1600);
+    };
+
+    /* ===== Helpers para LOGS (diff) ===== */
+    function get(obj, path){
+      return path.split('.').reduce((o,k)=> (o && k in o) ? o[k] : undefined, obj);
+    }
+    function diffKeys(a,b, keys){
+      const ch = [];
+      keys.forEach(k=>{
+        const va = get(a,k);
+        const vb = get(b,k);
+        if (JSON.stringify(va) !== JSON.stringify(vb)) ch.push(k);
+      });
+      return ch;
+    }
+
+    /* ===== Utilidad de LOGS ===== */
+    const LOGS_KEY = 'equipos_logs';
+    const getLogs = () => JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+    const setLogs = (arr) => localStorage.setItem(LOGS_KEY, JSON.stringify(arr));
+    function addLog(type, equipoId, data={}, by='Usuario'){
+      const entry = { ts: Date.now(), type, equipoId, data, by };
+      const logs = getLogs(); logs.push(entry); setLogs(logs);
+    }
+
+    function normalizeIds(){
+      const eq = getEquipos(); let changed=false;
+      eq.forEach((e,i)=>{ if(!e.id || !String(e.id).trim()){ e.id=`EQ-${String(i+1).padStart(3,'0')}`; changed=true; }});
+      if(changed) setEquipos(eq);
+    }
+    normalizeIds();
+
+    const grid = document.getElementById('grid');
+    const estadoFilter = document.getElementById('estadoFilter');
+    const q = document.getElementById('q');
+    const chips = document.querySelectorAll('.chip');
+
+    function daysUntil(dateStr){
+      if(!dateStr) return null;
+      const d = new Date(dateStr+'T00:00:00');
+      const now = new Date(); now.setHours(0,0,0,0);
+      return Math.round((d - now)/86400000);
+    }
+    function computeEstado(e){
+      if(e.renta?.cliente) return 'rentado';
+      if(e.estado==='revision') return 'revision';
+      return 'disponible';
+    }
+
+    /* ==== Parámetros desde Config ==== */
+    const getLeadDays = ()=>{
+      const v = getSettings().alert_lead_days;
+      return (typeof v==='number' && v>0) ? v : 3;
+    };
+
+    /* ==== Eliminar con PIN ==== */
+    const getDeletePin = () => (getSettings().delete_pin || '1234');
+    function getPinState(){
+      return JSON.parse(localStorage.getItem('torelli_pin_state') || '{"fails":0,"locked_until":0}');
+    }
+    function setPinState(st){ localStorage.setItem('torelli_pin_state', JSON.stringify(st)); }
+    function isPinLocked(){ const st = getPinState(); return Date.now() < (st.locked_until || 0); }
+    function remainingLockMinutes(){ const st = getPinState(); const ms = (st.locked_until||0) - Date.now(); return Math.ceil(ms/60000); }
+    function registerPinFail(){
+      const cfg = getSettings(); const max = cfg.pin_max_attempts ?? 5; const mins = cfg.pin_lock_minutes ?? 15;
+      const st = getPinState(); st.fails = (st.fails||0) + 1;
+      if(st.fails >= max){ st.locked_until = Date.now() + mins*60000; st.fails = 0; }
+      setPinState(st); return { max, fails: st.fails };
+    }
+    function registerPinSuccess(){ setPinState({fails:0, locked_until:0}); }
+
+    let pendingDeleteId = null;
+    const pinOverlay = document.getElementById('pinOverlay');
+    const pinInput   = document.getElementById('pinInput');
+    const pinError   = document.getElementById('pinError');
+    const pinCancel  = document.getElementById('pinCancel');
+    const pinSubmit  = document.getElementById('pinSubmit');
+
+    function openPinModal(equipoId){
+      pendingDeleteId = equipoId;
+      pinError.textContent = '';
+      pinInput.value = '';
+      pinOverlay.style.display = 'flex';
+      setTimeout(()=>pinInput.focus(), 0);
+    }
+    function closePinModal(){ pinOverlay.style.display = 'none'; pendingDeleteId = null; }
+
+    function deleteEquipo(id){
+      if(!id) return;
+      if(!confirm(`¿Eliminar el equipo ${id}? Esta acción no se puede deshacer.`)) return;
+      openPinModal(id);
+    }
+
+    function performDelete(){
+      if(!pendingDeleteId) return;
+      if(isPinLocked()){
+        const mins = remainingLockMinutes();
+        pinError.textContent = `PIN bloqueado temporalmente. Intenta en ${mins} min.`;
+        return;
+      }
+      const pin = pinInput.value.trim();
+      if(pin !== getDeletePin()){
+        const {max} = registerPinFail();
+        pinError.textContent = `PIN incorrecto. (Máx. ${max} intentos antes de bloqueo)`;
+        pinInput.select();
+        return;
+      }
+      registerPinSuccess();
+      const arr = getEquipos();
+      const nuevo = arr.filter(e => e.id !== pendingDeleteId);
+      addLog('eliminar', pendingDeleteId, {}, 'Usuario');
+      setEquipos(nuevo);
+      closePinModal();
+      render();
+      toast('Equipo eliminado');
+    }
+
+    pinCancel.addEventListener('click', closePinModal);
+    pinSubmit.addEventListener('click', performDelete);
+    pinOverlay.addEventListener('click', (e)=>{ if(e.target===pinOverlay) closePinModal(); });
+    pinInput.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') performDelete(); if(e.key === 'Escape') closePinModal(); });
+
+    function render(){
+      const term = (q.value||'').trim().toLowerCase();
+      const filtro = estadoFilter.value;
+      const activeChip = [...chips].find(c=>c.classList.contains('active'))?.dataset.chip;
+
+      const all = getEquipos();
+      grid.innerHTML = '';
+
+      if (!all.length) {
+        grid.innerHTML = `
+          <div class="empty">
+            <i class="fa-solid fa-box-open"></i>
+            <div style="font-weight:600">Aún no hay equipos</div>
+            <div class="muted">Agrega tu primer montacargas para verlo aquí.</div>
+            <a href="agregar.html" class="btn" style="text-decoration:none">Agregar equipo</a>
+          </div>`;
+        return;
+      }
+
+      const equipos = all.filter(e=>{
+        const hay = [e.marca,e.modelo,e.tipo,e.id].join(' ').toLowerCase().includes(term);
+        if(!hay) return false;
+        const est = computeEstado(e);
+        if(filtro!=='todos' && est!==filtro) return false;
+        if(activeChip==='disponibles' && est!=='disponible') return false;
+        if(activeChip==='pendiente' && !e.pendienteActivo) return false;
+        if(activeChip==='hoy'){
+          const hoy=new Date().toISOString().slice(0,10);
+          if(e.renta?.fechaSalida!==hoy) return false;
+        }
+        if(activeChip==='semana'){
+          const d=daysUntil(e.renta?.fechaRegreso);
+          if(d==null||d<0||d>7) return false;
+        }
+        return true;
+      });
+
+      const lead = getLeadDays();
+
+      equipos.forEach((e,idx)=>{
+        const est = computeEstado(e);
+        const d = daysUntil(e.renta?.fechaRegreso);
+        const showWarn = (est==='rentado' && d!=null && d<=lead);
+
+        const card=document.createElement('div'); card.className='card';
+
+        const img=document.createElement('img'); img.className='equip-img';
+        img.src = e.img || 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480"><rect width="100%" height="100%" fill="#0b1320"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#7aa2ff" font-family="Segoe UI" font-size="28">${e.id || `EQ-${String(idx+1).padStart(3,'0')}`}</text></svg>`);
+        img.alt = e.id || `EQ-${String(idx+1).padStart(3,'0')}`;
+
+        const meta=document.createElement('div'); meta.className='meta';
+        const titulo = `
+          <h4>
+            ${e.id || `EQ-${String(idx+1).padStart(3,'0')}`}
+            ${e.pendienteActivo ? '<span class="badge warn">⚠ Pendiente</span>' : ''}
+          </h4>
+          <div class="muted">${e.marca || '—'} / ${e.modelo || '—'} / ${e.tipo || '—'}</div>
+         <div class="badges" style="margin-top:8px">
+  <span class="badge">Horas: ${e.horas ?? '-'}</span>
+  <span class="badge">Capacidad: ${e.capacidad ? e.capacidad + ' lbs' : '-'}</span>
+  <span class="badge ${est==='disponible'?'ok': est==='rentado'?'warn':''}">
+    ${est==='disponible' ? 'Disponible' : (est==='rentado' ? 'Rentado' : 'En revisión')}
+  </span>
+  ${e.pendientesTexto ? `<span class="badge">${e.pendientesTexto}</span>` : ''}
+</div>
+        `;
+
+        // Bloque de renta + botón de contrato
+        let renta = '';
+        if (est === 'rentado') {
+          const notasHtml = (e.renta?.notas || '')
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+            .replace(/\n/g,'<br>');
+          renta = `
+            <div class="kvlist">
+              ${e.renta?.cliente ? `<div class="kv"><div class="k">Cliente</div><div class="v">${e.renta.cliente}</div></div>`:''}
+              ${(e.renta?.respNom || e.renta?.respTel) ? `<div class="kv"><div class="k">Responsable</div><div class="v">${e.renta?.respNom || ''}${e.renta?.respTel ? ` • ${e.renta.respTel}` : ''}</div></div>`:''}
+              ${e.renta?.fechaSalida ? `<div class="kv"><div class="k">Fecha de salida</div><div class="v">${e.renta.fechaSalida}</div></div>`:''}
+              ${e.renta?.fechaRegreso ? `<div class="kv"><div class="k">Fecha de regreso</div><div class="v ${d!=null&&d<=lead?'warn':''}">${e.renta.fechaRegreso}</div></div>`:''}
+              ${e.renta?.ubicacion ? `<div class="kv"><div class="k">Ubicación</div><div class="v">${e.renta.ubicacion}</div></div>`:''}
+              ${e.renta?.notas ? `<div class="kv"><div class="k">Notas del cliente</div><div class="v wrap">${notasHtml}</div></div>`:''}
+              <div class="kv"><div class="k">Contrato</div>
+                <div class="v" style="cursor:pointer" id="dl-${e.id}"><i class="fa-solid fa-file-arrow-down"></i> Descargar contrato</div>
+              </div>
+            </div>`;
+        }
+
+        meta.innerHTML = titulo + renta;
+
+        const actions=document.createElement('div'); actions.className='actions';
+        const btnVer=document.createElement('button');
+        btnVer.className='btn'; btnVer.type='button'; btnVer.textContent='Ver control de salida';
+        btnVer.addEventListener('click', ()=>openDrawerByIndex(idx));
+        const btnDel=document.createElement('button');
+        btnDel.className='btn danger'; btnDel.type='button'; btnDel.textContent='Eliminar';
+        btnDel.addEventListener('click', ()=>deleteEquipo(e.id));
+        actions.appendChild(btnVer); actions.appendChild(btnDel);
+
+        card.appendChild(img);
+        card.appendChild(meta);
+        card.appendChild(actions);
+
+        if(showWarn){
+          const rb=document.createElement('div'); rb.className='ribbon';
+          rb.textContent=`Regresa en ${d} día${d===1?'':'s'}`; card.appendChild(rb);
+        }
+
+        grid.appendChild(card);
+
+        // Hook: botón descargar contrato
+        if (est === 'rentado') {
+          const dl = document.getElementById(`dl-${e.id}`);
+          if (dl) dl.addEventListener('click', ()=> descargarContratoPDF(e));
+        }
+      });
+    }
+
+    /* ===== Drawer ===== */
+    const overlay=document.getElementById('overlay');
+    const btnClose=document.getElementById('btnClose');
+    const btnGuardar=document.getElementById('btnGuardar');
+    const btnDevuelto=document.getElementById('btnDevuelto');
+
+    const fEstado=document.getElementById('fEstado');
+    const fCliente=document.getElementById('fCliente');
+    const fUbicacion=document.getElementById('fUbicacion');
+    const fMapa=document.getElementById('fMapa');
+    const fFSalida=document.getElementById('fFSalida');
+    const fFRegreso=document.getElementById('fFRegreso');
+    const fRespNom=document.getElementById('fRespNom');
+    const fRespTel=document.getElementById('fRespTel');
+    const fNotas=document.getElementById('fNotas');
+    const fPendiente=document.getElementById('fPendiente');
+    const fPendTexto=document.getElementById('fPendTexto');
+    const leadHelp=document.getElementById('leadHelp');
+    const alertHelp=document.getElementById('alertHelp');
+
+    const cs = {
+      alarma: document.getElementById('csAlarma'),
+      fugas: document.getElementById('csFugas'),
+      cilindro: document.getElementById('csCilindro'),
+      palancas: document.getElementById('csPalancas'),
+      ruidos: document.getElementById('csRuidos'),
+      llantas: document.getElementById('csLlantas'),
+      comentarios: document.getElementById('csComentarios')
+    };
+    const cr = {
+      alarma: document.getElementById('crAlarma'),
+      fugas: document.getElementById('crFugas'),
+      cilindro: document.getElementById('crCilindro'),
+      palancas: document.getElementById('crPalancas'),
+      ruidos: document.getElementById('crRuidos'),
+      llantas: document.getElementById('crLlantas'),
+      comentarios: document.getElementById('crComentarios')
+    };
+
+    const fVideo=document.getElementById('fVideo');
+    const fContrato=document.getElementById('fContrato');
+    const videoInfo=document.getElementById('videoInfo');
+    const contratoInfo=document.getElementById('contratoInfo');
+
+    let currentIndex=-1;
+
+    function openDrawerByIndex(idx){
+      currentIndex=idx;
+      const e=getEquipos()[idx]; if(!e) return;
+
+      const safeId=e.id || `EQ-${String(idx+1).padStart(3,'0')}`;
+      const safeMarca=e.marca || '—'; const safeModelo=e.modelo || '—';
+      document.getElementById('dwTitle').textContent=`${safeId} • ${safeMarca} / ${safeModelo}`;
+      document.getElementById('dwSub').textContent=`Horas: ${e.horas ?? '-'} • Estado: ${computeEstado(e)}`;
+
+      const lead = getLeadDays();
+      alertHelp.textContent = `Se mostrará alerta ${lead} día${lead===1?'':'s'} antes.`;
+
+      fEstado.value=e.estado || 'disponible';
+      fCliente.value=e.renta?.cliente || '';
+      fUbicacion.value=e.renta?.ubicacion || ''; updateMap();
+      fFSalida.value=e.renta?.fechaSalida || ''; fFRegreso.value=e.renta?.fechaRegreso || '';
+      fRespNom.value=e.renta?.respNom || ''; fRespTel.value=e.renta?.respTel || '';
+      fNotas.value=e.renta?.notas || '';
+      fPendiente.value=e.pendienteActivo?'si':'no'; fPendTexto.value=e.pendientesTexto || '';
+
+      Object.keys(cs).forEach(k=>{ if(k==='comentarios') cs[k].value=e.checklistSalida?.comentarios || ''; else cs[k].checked=!!e.checklistSalida?.[k]; });
+      Object.keys(cr).forEach(k=>{ if(k==='comentarios') cr[k].value=e.checklistRegreso?.comentarios || ''; else cr[k].checked=!!e.checklistRegreso?.[k]; });
+
+      videoInfo.textContent = e.archivos?.video?.name ? `Cargado: ${e.archivos.video.name}` : 'Sin video cargado';
+      contratoInfo.textContent = e.archivos?.contrato?.name ? `Cargado: ${e.archivos.contrato.name}` : 'Sin contrato cargado';
+      fVideo.value=''; fContrato.value='';
+
+      renderHistorial(e);
+      btnDevuelto.disabled = computeEstado(e) !== 'rentado';
+
+      overlay.style.display='flex'; setActiveTab('renta');
+    }
+
+    function closeDrawer(){ overlay.style.display='none'; currentIndex=-1; }
+    btnClose.addEventListener('click', closeDrawer);
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) closeDrawer(); });
+
+    const tabs=document.querySelectorAll('.tab');
+    function setActiveTab(name){
+      tabs.forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+      document.querySelectorAll('.tabpane').forEach(p=>p.style.display = p.id==='tab-'+name ? 'block':'none');
+      document.querySelector('.drawer-body').scrollTop=0;
+    }
+    tabs.forEach(t=>t.addEventListener('click', ()=>setActiveTab(t.dataset.tab)));
+
+    function updateMap(){ const q=encodeURIComponent(fUbicacion.value || ''); fMapa.src = q ? `https://www.google.com/maps?q=${q}&output=embed` : ''; }
+    fUbicacion.addEventListener('change', updateMap);
+
+    btnGuardar.addEventListener('click', ()=>{
+      if(currentIndex<0){ alert('No hay equipo seleccionado.'); return; }
+      const equipos=getEquipos(); const e=equipos[currentIndex]; if(!e){ alert('Equipo no encontrado.'); return; }
+
+      const before = JSON.parse(JSON.stringify(e));
+
+      e.estado=fEstado.value;
+      e.renta=e.renta||{};
+      e.renta.cliente=fCliente.value.trim();
+      e.renta.ubicacion=fUbicacion.value.trim();
+      e.renta.fechaSalida=fFSalida.value || '';
+      e.renta.fechaRegreso=fFRegreso.value || '';
+      e.renta.respNom=fRespNom.value.trim();
+      e.renta.respTel=fRespTel.value.trim();
+      e.renta.notas=fNotas.value.trim();
+
+      e.pendienteActivo=(fPendiente.value==='si');
+      e.pendientesTexto=fPendTexto.value.trim();
+
+      e.checklistSalida={
+        alarma:cs.alarma.checked, fugas:cs.fugas.checked, cilindro:cs.cilindro.checked,
+        palancas:cs.palancas.checked, ruidos:cs.ruidos.checked, llantas:cs.llantas.checked,
+        comentarios:cs.comentarios.value.trim()
+      };
+      e.checklistRegreso={
+        alarma:cr.alarma.checked, fugas:cr.fugas.checked, cilindro:cr.cilindro.checked,
+        palancas:cr.palancas.checked, ruidos:cr.ruidos.checked, llantas:cr.llantas.checked,
+        comentarios:cr.comentarios.value.trim()
+      };
+
+      if(fVideo.files[0]) e.archivos = { ...(e.archivos||{}), video:{ name:fVideo.files[0].name } };
+      if(fContrato.files[0]) e.archivos = { ...(e.archivos||{}), contrato:{ name:fContrato.files[0].name } };
+
+      if(e.renta.cliente && e.renta.fechaSalida){
+        e.historial = e.historial || [];
+        const last=e.historial[e.historial.length-1];
+        if(!last || last.regreso){ e.historial.push({ ubicacion:e.renta.ubicacion, salida:e.renta.fechaSalida, regreso:'' }); }
+        else { last.ubicacion=e.renta.ubicacion; last.salida=e.renta.fechaSalida; }
+      }
+
+      const after = JSON.parse(JSON.stringify(e));
+      const changed = diffKeys(before, after, [
+        'estado','renta.cliente','renta.ubicacion','renta.fechaSalida','renta.fechaRegreso',
+        'renta.respNom','renta.respTel','renta.notas',
+        'pendienteActivo','pendientesTexto','checklistSalida','checklistRegreso','archivos'
+      ]);
+      if (changed.length){
+        addLog('editar', e.id, { fields: changed, before, after }, 'Usuario');
+      }
+
+      setEquipos(equipos); render();
+      document.getElementById('dwSub').textContent=`Horas: ${e.horas ?? '-'} • Estado: ${computeEstado(e)}`;
+      btnDevuelto.disabled = computeEstado(e) !== 'rentado';
+      toast('Cambios guardados');
+    });
+
+    function renderHistorial(e){
+      const box=document.getElementById('histList'); box.innerHTML='';
+      (e.historial||[]).slice().reverse().forEach(h=>{
+        const card=document.createElement('div'); card.className='card';
+        card.innerHTML=`<div><div style="font-weight:600">${h.ubicacion || '(Sin ubicación)'}</div><div class="muted">Salida: ${h.salida || '-'}</div><div class="muted">Regreso: ${h.regreso || '-'}</div></div>`;
+        box.appendChild(card);
+      });
+    }
+
+    btnDevuelto.addEventListener('click', ()=>{
+      if(currentIndex<0){ alert('No hay equipo seleccionado.'); return; }
+      const equipos=getEquipos(); const e=equipos[currentIndex]; if(!e){ alert('Equipo no encontrado.'); return; }
+      if(!confirm('¿Marcar como devuelto? Esto limpiará datos del cliente y contacto.')) return;
+
+      e.historial = e.historial || [];
+      const last=e.historial[e.historial.length-1]; if(last && !last.regreso){ last.regreso=new Date().toISOString().slice(0,10); }
+      e.renta={ cliente:'', ubicacion:'', fechaSalida:'', fechaRegreso:'', respNom:'', respTel:'', notas:'' };
+      const elimina=confirm('¿Eliminar video y contrato? (Aceptar = eliminar, Cancelar = conservar)');
+      if(elimina){ e.archivos=(e.archivos||{}); e.archivos.video=null; e.archivos.contrato=null; }
+
+      addLog('devolver', e.id, {
+        fechaRegreso: new Date().toISOString().slice(0,10),
+        limpio: ['cliente','ubicacion','fechaSalida','fechaRegreso','respNom','respTel','notas'],
+        archivosEliminados: elimina
+      }, 'Usuario');
+
+      setEquipos(equipos); openDrawerByIndex(currentIndex); render(); toast('Equipo marcado como devuelto'); setActiveTab('regreso');
+    });
+
+    // ========= CONTRATO PDF =========
+    function ddmmyyyy(iso){
+      if(!iso) return '';
+      const d=new Date(iso+'T00:00:00');
+      const p=n=>String(n).padStart(2,'0');
+      return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()}`;
+    }
+    function descargarContratoPDF(e){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({unit:'mm', format:'letter'}); // 216x279 mm
+      const m = 18; let y = m;
+
+      const cfg = getSettings();
+      const EMPRESA = cfg.company_name || 'TORELLI';
+      const ARRENDADOR_NOMBRE = EMPRESA; // encabezado simple
+      const CLIENTE = e.renta?.cliente || '(Cliente)';
+      const RESPONSABLE = e.renta?.respNom || '';
+      const RESPONSABLE_TEL = e.renta?.respTel || '';
+      const UBICACION = e.renta?.ubicacion || '';
+      const F_SALIDA = ddmmyyyy(e.renta?.fechaSalida);
+      const F_REGRESO = ddmmyyyy(e.renta?.fechaRegreso);
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(14);
+      doc.text('CONTRATO DE ARRENDAMIENTO DE MONTACARGAS', 108, y, {align:'center'}); y+=8;
+
+      doc.setFont('helvetica','normal'); doc.setFontSize(11);
+      const intro =
+`QUE CELEBRAN POR UNA PARTE "${EMPRESA}", en su carácter de arrendador (en lo sucesivo, EL ARRENDADOR), y por la otra parte ${CLIENTE}, (en lo sucesivo, EL ARRENDATARIO), al tenor de las siguientes declaraciones y cláusulas:`;
+      doc.text(doc.splitTextToSize(intro, 216-2*m), m, y); y+= doc.getTextDimensions(doc.splitTextToSize(intro,216-2*m)).h + 4;
+
+      doc.setFont('helvetica','bold'); doc.text('DECLARACIONES', m, y); y+=5;
+      doc.setFont('helvetica','normal');
+
+      const dec1 =
+`I. Declara EL ARRENDADOR: que opera bajo el nombre comercial "${EMPRESA}", dedicado a la renta de montacargas y que cuenta con capacidad legal para celebrar este contrato.`;
+      const dec2 =
+`II. Declara EL ARRENDATARIO: que es persona física o moral con capacidad legal para obligarse, y que recibe a su entera satisfacción el equipo objeto de este contrato.`;
+      doc.text(doc.splitTextToSize(dec1, 216-2*m), m, y); y+= doc.getTextDimensions(doc.splitTextToSize(dec1,216-2*m)).h + 2;
+      doc.text(doc.splitTextToSize(dec2, 216-2*m), m, y); y+= doc.getTextDimensions(doc.splitTextToSize(dec2,216-2*m)).h + 4;
+
+      doc.setFont('helvetica','bold'); doc.text('CLÁUSULAS', m, y); y+=5;
+      doc.setFont('helvetica','normal');
+
+      // Objeto y datos del equipo
+      const equipoLinea =
+`PRIMERA. Objeto del contrato: EL ARRENDADOR entrega en arrendamiento a EL ARRENDATARIO el siguiente equipo:
+Tipo de equipo: ${e.tipo || 'Montacargas'}
+Marca / Modelo: ${e.marca || ''} / ${e.modelo || ''}
+Número de serie: ${e.id || ''}
+Capacidad de carga: ${e.capacidad || '______________'}
+Ubicación de entrega: ${UBICACION || '______________'}`;
+      y = escribirBloque(doc, equipoLinea, m, y);
+
+      // Duración
+      const duracion = `SEGUNDA. Duración: Del día ${F_SALIDA || '___/___/____'} al ${F_REGRESO || '___/___/____'}, salvo prórroga por escrito.`;
+      y = escribirBloque(doc, duracion, m, y);
+
+      // Tercera a Novena (resumen basado en tu formato)
+      y = escribirBloque(doc, 'TERCERA. Entrega y devolución: El equipo se entrega en óptimas condiciones y deberá devolverse en igual estado, salvo desgaste normal. Cualquier daño por mal uso será cubierto por EL ARRENDATARIO.', m, y);
+      y = escribirBloque(doc, 'CUARTA. Uso del equipo: Uso exclusivo en la ubicación pactada. Prohibido trasladarlo sin autorización escrita. Operador capacitado obligatorio.', m, y);
+      y = escribirBloque(doc, 'QUINTA. Responsabilidad: EL ARRENDATARIO es responsable de daños a terceros, daños mecánicos por mal uso y pérdida total o parcial.', m, y);
+      y = escribirBloque(doc, 'SEXTA. Mantenimiento: Preventivo por EL ARRENDADOR. Revisiones de niveles de agua y aceite son responsabilidad directa del operador designado por EL ARRENDATARIO durante el periodo de renta.', m, y);
+      y = escribirBloque(doc, 'SÉPTIMA. Documentación: EL ARRENDATARIO se obliga a entregar completa y en tiempo la documentación y papelería solicitada para formalizar la renta. El incumplimiento podrá ser motivo de cancelación del servicio sin responsabilidad para EL ARRENDADOR.', m, y);
+      y = escribirBloque(doc, 'OCTAVA. Rescisión: Incumplir cualquier cláusula será causa de rescisión inmediata.', m, y);
+      y = escribirBloque(doc, 'NOVENA. Jurisdicción: Las partes se someten a las leyes y tribunales competentes de San Luis Potosí, México.', m, y);
+
+      // Firmas
+      const yFirmas = (y+24 > 279-m) ? (doc.addPage(), m+10) : y+10;
+      doc.setFont('helvetica','bold'); doc.text('FIRMAS', m, yFirmas);
+      doc.setFont('helvetica','normal');
+      let yF = yFirmas + 10;
+      doc.text(`EL ARRENDADOR:  ______________________________`, m, yF); yF+=6;
+      doc.text(`Nombre: ${ARRENDADOR_NOMBRE}`, m, yF); yF+=10;
+      doc.text(`EL ARRENDATARIO:  ___________________________`, m, yF); yF+=6;
+      doc.text(`Nombre: ${CLIENTE}`, m, yF); yF+=10;
+      doc.text(`RESPONSABLE EN SITIO:  ______________________`, m, yF); yF+=6;
+      doc.text(`Nombre: ${RESPONSABLE || '________________'}`, m, yF); yF+=6;
+      doc.text(`Teléfono: ${RESPONSABLE_TEL || '________________'}`, m, yF);
+
+      doc.save(`Contrato_${e.id || 'equipo'}.pdf`);
+      addLog('contrato_descargado', e.id, { cliente: CLIENTE, fechaSalida: e.renta?.fechaSalida, fechaRegreso: e.renta?.fechaRegreso }, 'Usuario');
+    }
+
+    function escribirBloque(doc, txt, m, y){
+      const maxW = 216 - 2*m;
+      const lines = doc.splitTextToSize(txt, maxW);
+      const h = doc.getTextDimensions(lines).h;
+      if(y + h > 279 - m){ doc.addPage(); y = m; }
+      doc.text(lines, m, y);
+      return y + h + 3;
+    }
+
+    // Listeners generales
+    estadoFilter.addEventListener('change', render);
+    q.addEventListener('input', render);
+    chips.forEach(c=>c.addEventListener('click', ()=>{
+      chips.forEach(x=>x.classList.remove('active'));
+      c.classList.add('active'); render();
+    }));
+
+    // Primera pintura
+    render();
+
+    document.getElementById('btnLogout').addEventListener('click', ()=>{
+      try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+      location.href='index.html';
+    });
+  </script>
+</body>
+</html>

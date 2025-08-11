@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TORELLI - Agregar equipo</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+    :root{
+      --bg:#0f1724; --card:#101928; --border:#1f2a44; --text:#e6ebf5; --muted:#9aa3b2;
+      --primary:#5eead4; --danger:#ff6b6b; --hover:#162338; --shadow:0 10px 28px rgba(0,0,0,.35);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; display:flex; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial}
+
+    /* Sidebar */
+    .sidebar{position:sticky; top:0; height:100vh; width:260px; background:linear-gradient(180deg,#0b1320 0%,#0d1728 100%); border-right:1px solid var(--border); padding:22px 16px; display:flex; flex-direction:column; gap:16px; box-shadow:var(--shadow)}
+    .brand{display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.04)}
+    .brand i{font-size:20px; color:var(--primary)}
+    .brand h1{font-size:16px; margin:0}
+    .brand small{display:block; color:var(--muted)}
+    nav{display:flex; flex-direction:column; gap:6px; margin-top:6px}
+    .link{display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; color:var(--text); text-decoration:none; transition:.14s; border:1px solid transparent}
+    .link i{width:20px; text-align:center; color:var(--muted)}
+    .link:hover{background:var(--hover); transform:translateY(-1px); border-color:var(--border)}
+    .link.active{background:rgba(94,234,212,.1); color:var(--primary); border-color:rgba(94,234,212,.35)}
+    .spacer{flex:1}
+    .logout{display:flex; align-items:center; gap:12px; padding:12px; border-radius:12px; background:rgba(255,107,107,.1); color:#ffd3d3; border:1px solid rgba(255,107,107,.35); cursor:pointer; transition:.14s}
+    .logout i{color:var(--danger)}
+    @media (max-width:900px){ .sidebar{width:88px; padding:18px 10px} .brand h1,.brand small,.link span,.logout span{display:none} .link{justify-content:center} }
+
+    /* Content */
+    .content{flex:1; min-width:0; height:100vh; overflow:auto; padding:28px; background:
+      radial-gradient(1200px 600px at -10% -10%, rgba(94,234,212,.08), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(59,130,246,.08), transparent 60%),
+      var(--bg)}
+    .container{max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+
+    .card{background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px}
+    .page-title{font-size:22px; display:flex; align-items:center; gap:10px; margin:0 0 6px 0}
+
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    .field{display:flex; flex-direction:column; gap:6px}
+    .field label{font-size:13px; color:#c7cfdf}
+    .input,.select,.textarea{background:#0c1422; border:1px solid var(--border); border-radius:10px; color:var(--text); padding:10px}
+    .textarea{min-height:80px; resize:vertical}
+    .help{color:var(--muted); font-size:12px}
+    .divider{height:1px; background:var(--border); margin:10px 0}
+
+    .imgbox{display:grid; grid-template-columns:220px 1fr; gap:14px; align-items:start}
+    .preview{width:100%; height:160px; border-radius:12px; object-fit:cover; background:#0c1422; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:#7aa2ff}
+
+    .actions{display:flex; gap:10px; justify-content:flex-end; margin-top:12px}
+    .btn{padding:10px 14px; border-radius:10px; background:#0c182a; border:1px solid var(--border); color:var(--text); cursor:pointer}
+    .btn:hover{background:var(--hover)}
+    .btn.primary{border-color:rgba(94,234,212,.45); background:rgba(94,234,212,.08); color:var(--primary)}
+    .btn.ghost{background:transparent}
+
+    .error{border-color:rgba(255,107,107,.6)!important; box-shadow:0 0 0 2px rgba(255,107,107,.15) inset}
+    .toast{position:fixed; bottom:22px; right:22px; background:#0c1422; color:#cfe8e4; border:1px solid rgba(94,234,212,.35); padding:10px 14px; border-radius:10px; box-shadow:var(--shadow); display:none; z-index:40}
+  </style>
+</head>
+<body>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <i class="fa-solid fa-truck-ramp-box"></i>
+      <div>
+        <h1>TORELLI • Admin</h1>
+        <small>Gestión de equipos</small>
+      </div>
+    </div>
+
+    <nav>
+      <a class="link" href="panel.html"><i class="fa-solid fa-list-check"></i><span>Listado</span></a>
+      <a class="link active" href="agregar.html"><i class="fa-solid fa-square-plus"></i><span>Agregar equipo</span></a>
+      <a class="link" href="logs.html"><i class="fa-solid fa-clock-rotate-left"></i><span>Logs</span></a>
+      <a class="link" href="configuracion.html"><i class="fa-solid fa-gear"></i><span>Configuración</span></a>
+    </nav>
+
+    <div class="spacer"></div>
+    <button class="logout" id="btnLogout" type="button"><i class="fa-solid fa-right-from-bracket"></i><span>Cerrar sesión</span></button>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content">
+    <div class="container">
+      <div class="card">
+        <h2 class="page-title"><i class="fa-solid fa-square-plus"></i> Agregar equipo</h2>
+        <div class="help">Los campos marcados con * son obligatorios.</div>
+
+        <div class="divider"></div>
+
+        <form id="formEquipo" novalidate>
+          <div class="row">
+            <div class="field">
+              <label>ID único *</label>
+              <input id="id" class="input" readonly/>
+              <div class="help">Generado automáticamente.</div>
+            </div>
+            <div class="field">
+              <label>Horas de uso *</label>
+              <input id="horas" class="input" type="number" min="0" step="1" placeholder="0" required/>
+            </div>
+          </div>
+
+          <!-- NUEVO CAMPO CAPACIDAD -->
+          <div class="row">
+            <div class="field">
+              <label>Capacidad de carga (lbs) *</label>
+              <input id="capacidad" class="input" type="number" min="1" step="1" placeholder="Ej: 5000" required/>
+              <div class="help">Peso máximo que soporta el equipo.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Marca *</label>
+              <input id="marca" class="input" placeholder="Toyota, Crown…" required/>
+            </div>
+            <div class="field">
+              <label>Modelo *</label>
+              <input id="modelo" class="input" placeholder="8FGU25, SC 5200…" required/>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Tipo *</label>
+              <select id="tipo" class="select" required>
+                <option value="">Selecciona…</option>
+                <option>Eléctrico</option>
+                <option>Combustión</option>
+                <option>Gas LP</option>
+                <option>Diesel</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Estado inicial *</label>
+              <select id="estado" class="select" required>
+                <option value="disponible">Disponible</option>
+                <option value="revision">En revisión</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="imgbox">
+            <div>
+              <div class="preview" id="preview">Sin imagen</div>
+            </div>
+            <div class="field">
+              <label>Imagen del equipo (opcional)</label>
+              <input id="img" type="file" accept="image/*" class="input"/>
+              <div class="help">Se usa como miniatura en el listado.</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row">
+            <div class="field">
+              <label>¿Tiene pendiente activo? (⚠)</label>
+              <select id="pendienteActivo" class="select">
+                <option value="no">No</option>
+                <option value="si">Sí</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Fallas o pendientes por atender (opcional)</label>
+              <input id="pendientesTexto" class="input" placeholder="Ej: fuga en pistón, revisión gas"/>
+            </div>
+          </div>
+
+          <div class="actions">
+            <a href="panel.html" class="btn ghost">Cancelar</a>
+            <button id="btnGuardar" type="submit" class="btn primary">Guardar equipo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast">Guardado</div>
+
+  <script>
+    const LS_KEY = 'equipos';
+    const SESSION_KEY = 'torelli_auth';
+    const LOGS_KEY = 'equipos_logs';
+
+    const getEquipos = () => JSON.parse(localStorage.getItem(LS_KEY) || '[]');
+    const setEquipos = (arr) => localStorage.setItem(LS_KEY, JSON.stringify(arr));
+    const getLogs = () => JSON.parse(localStorage.getItem(LOGS_KEY) || '[]');
+    const setLogs = (arr) => localStorage.setItem(LOGS_KEY, JSON.stringify(arr));
+
+    const toast = (msg='Hecho')=>{
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.style.display='block';
+      setTimeout(()=> t.style.display='none', 1400);
+    };
+
+    function addLog(type, equipoId, data={}, by='Usuario'){
+      const entry = { ts: Date.now(), type, equipoId, data, by };
+      const logs = getLogs();
+      logs.push(entry);
+      setLogs(logs);
+    }
+
+    const form = document.getElementById('formEquipo');
+    const fId = document.getElementById('id');
+    const fHoras = document.getElementById('horas');
+    const fMarca = document.getElementById('marca');
+    const fModelo = document.getElementById('modelo');
+    const fTipo = document.getElementById('tipo');
+    const fEstado = document.getElementById('estado');
+    const fPendAct = document.getElementById('pendienteActivo');
+    const fPendTxt = document.getElementById('pendientesTexto');
+    const fImg = document.getElementById('img');
+    const fCapacidad = document.getElementById('capacidad'); // nuevo
+    const preview = document.getElementById('preview');
+
+    function generarNuevoID() {
+      const equipos = getEquipos();
+      let maxNum = 0;
+      equipos.forEach(e => {
+        const match = (e.id || '').match(/^MT-(\d+)$/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxNum) maxNum = num;
+        }
+      });
+      const nuevoNum = String(maxNum + 1).padStart(3, '0');
+      return `MT-${nuevoNum}`;
+    }
+
+    function refrescarID() {
+      fId.value = generarNuevoID();
+    }
+
+    document.addEventListener('DOMContentLoaded', refrescarID);
+
+    fImg.addEventListener('change', ()=>{
+      const file = fImg.files[0];
+      if (!file) { preview.textContent = 'Sin imagen'; preview.style.backgroundImage = ''; return; }
+      const reader = new FileReader();
+      reader.onload = e=>{
+        preview.textContent = '';
+        preview.style.backgroundImage = `url('${e.target.result}')`;
+        preview.style.backgroundSize = 'cover';
+        preview.style.backgroundPosition = 'center';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    form.addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      [fHoras,fMarca,fModelo,fTipo,fEstado,fCapacidad].forEach(c=>c.classList.remove('error'));
+
+      const horas = Number(fHoras.value);
+      const marca = (fMarca.value||'').trim();
+      const modelo = (fModelo.value||'').trim();
+      const tipo = (fTipo.value||'').trim();
+      const estado = fEstado.value;
+      const capacidad = Number(fCapacidad.value);
+
+      let ok = true;
+      if(!Number.isFinite(horas) || horas<0){ fHoras.classList.add('error'); ok=false; }
+      if(!marca){ fMarca.classList.add('error'); ok=false; }
+      if(!modelo){ fModelo.classList.add('error'); ok=false; }
+      if(!tipo){ fTipo.classList.add('error'); ok=false; }
+      if(!Number.isFinite(capacidad) || capacidad<=0){ fCapacidad.classList.add('error'); ok=false; }
+      if(!ok) return;
+
+      const equipos = getEquipos();
+
+      let id = fId.value || generarNuevoID();
+      while (equipos.some(e => (e.id||'').toLowerCase() === id.toLowerCase())) {
+        id = generarNuevoID();
+      }
+      fId.value = id;
+
+      let imgData = '';
+      if (fImg.files[0]) {
+        imgData = await fileToDataURL(fImg.files[0]);
+      } else {
+        imgData = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480">
+            <rect width="100%" height="100%" fill="#0b1320"/>
+            <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#7aa2ff" font-family="Segoe UI" font-size="28">${id}</text>
+          </svg>`
+        );
+      }
+
+      const nuevo = {
+        id, marca, modelo, tipo,
+        horas, estado, capacidad,
+        img: imgData,
+        pendienteActivo: (fPendAct.value==='si'),
+        pendientesTexto: (fPendTxt.value||'').trim(),
+        renta: { cliente:'', ubicacion:'', fechaSalida:'', fechaRegreso:'', respNom:'', respTel:'', notas:'' },
+        checklistSalida: { alarma:false, fugas:false, cilindro:false, palancas:false, ruidos:false, llantas:false, comentarios:'' },
+        checklistRegreso: { alarma:false, fugas:false, cilindro:false, palancas:false, ruidos:false, llantas:false, comentarios:'' },
+        archivos: { video:null, contrato:null },
+        historial: []
+      };
+
+      try{
+        equipos.push(nuevo);
+        setEquipos(equipos);
+        toast('Equipo guardado');
+        addLog('crear', id, { marca, modelo, tipo, capacidad }, 'Usuario');
+        setTimeout(()=> location.href='panel.html', 500);
+      }catch(err){
+        console.error(err);
+        alert('No se pudo guardar en el navegador.');
+      }
+    });
+
+    function fileToDataURL(file){
+      return new Promise((res, rej)=>{
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.onerror = rej;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', ()=>{
+      try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+      location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
